@@ -14,8 +14,11 @@ import {
   setMailStatus,
 } from "@/lib/db";
 import { drawAssignments } from "@/lib/draw";
-import { sendAll, type Mail } from "@/lib/mail";
+import { mailConfigured, sendAll, type Mail } from "@/lib/mail";
 import { COOKIE, checkPassword, isAdmin, tokenFor } from "./auth";
+
+const MAIL_MISSING =
+  "GMAIL_USER / GMAIL_APP_PASSWORD fehlen in Vercel (Production). Eintragen, neu deployen, dann nochmal versuchen.";
 
 function back(msg: string): never {
   redirect(`/admin?msg=${encodeURIComponent(msg)}`);
@@ -71,6 +74,7 @@ export async function draw() {
   await requireAdmin();
   const participants = await listParticipants();
   if (participants.length < 3) back("Es braucht mindestens 3 Teilnehmer.");
+  if (!mailConfigured()) back(MAIL_MISSING);
   if (!(await claimDraw())) back("Es wurde bereits ausgelost.");
 
   const assignments = drawAssignments(participants.map((p) => p.email));
@@ -86,6 +90,7 @@ export async function draw() {
 export async function resendFailed() {
   await requireAdmin();
   if (!(await isDrawn())) back("Es wurde noch nicht ausgelost.");
+  if (!mailConfigured()) back(MAIL_MISSING);
   const assignments = await getAssignments();
   const status = await getMailStatus();
   const todo = Object.keys(assignments).filter((e) => status[e] !== "sent");

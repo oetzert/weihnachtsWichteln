@@ -30,6 +30,11 @@ function render(m: Mail) {
   return { subject: "🎁 Dein Wichtel-Los", text, html };
 }
 
+/** true, wenn Mails wirklich verschickt werden können (bzw. lokal in die Konsole). */
+export function mailConfigured(): boolean {
+  return !!(process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD) || process.env.NODE_ENV !== "production";
+}
+
 /** Versendet alle Mails über eine gepoolte Verbindung. Gibt pro Empfänger true/false zurück. */
 export async function sendAll(mails: Mail[]): Promise<Record<string, boolean>> {
   const user = process.env.GMAIL_USER;
